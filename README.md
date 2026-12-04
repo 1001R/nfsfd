@@ -32,6 +32,7 @@ nfsfd [flags] hostname export directory
 | `-gid` | current gid | gid sent in the `AUTH_SYS` credential. |
 | `-mountport` | portmapper | mountd TCP port. |
 | `-nfsport` | portmapper, then 2049 | nfsd TCP port. |
+| `-ignore-errors` | `false` | Exit with status 0 even if entries were skipped. Warnings are still printed. |
 | `-version` | | Print version and commit hash, then exit. |
 
 Example:
@@ -40,7 +41,7 @@ Example:
 nfsfd -workers 8 nfs.example.com /export/data projects | zstd -qo inventory.csv.zstd
 ```
 
-Warnings go to stderr. The exit status is 1 if any entry was skipped or a fatal error occurred.
+Warnings go to stderr. The exit status is 1 if any entry was skipped or a fatal error occurred. With `-ignore-errors`, skipped entries no longer affect the exit status; fatal errors still exit with 1.
 
 ## Output
 
@@ -66,7 +67,7 @@ Output order is not deterministic because directories are listed concurrently.
 - Authentication: `AUTH_SYS` only (no Kerberos). Access is checked by the server against `-uid` and `-gid`.
 - Source ports: when running as root, connections use a source port below 1024, as required by exports without the `insecure` option.
 - Concurrency: each worker has one sender and one receiver goroutine. A connection has at most 64 requests in flight (`slotBits` in `rpc.go`).
-- Entries are skipped with a warning when the server returns no attributes, when a directory has no file handle (it is printed but not descended into), or when the name is not valid UTF-8.
+- Entries are skipped with a warning when the server returns no attributes, when a directory has no file handle (it is printed but not descended into), or when the name is not valid UTF-8 (for example, Latin-1 names written by older clients). Each skipped entry makes the exit status 1 unless `-ignore-errors` is given.
 - Symbolic links are listed but not followed, and their targets are not shown.
 - A connection error aborts the run with exit status 1; Ctrl-C stops it cleanly and flushes the output collected so far.
 - Only NFSv3 over TCP is supported.

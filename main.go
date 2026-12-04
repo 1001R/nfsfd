@@ -64,8 +64,9 @@ type config struct {
 func main() {
 	var cfg config
 	var uid, gid uint
-	var showVersion bool
+	var showVersion, ignoreErrors bool
 	flag.BoolVar(&showVersion, "version", false, "print version and commit hash, then exit")
+	flag.BoolVar(&ignoreErrors, "ignore-errors", false, "exit 0 even if some entries could not be listed (warnings are still printed)")
 	flag.IntVar(&cfg.workers, "workers", 4, "number of workers, each with its own connection")
 	flag.UintVar(&uid, "uid", uint(os.Getuid()), "uid for AUTH_SYS")
 	flag.UintVar(&gid, "gid", uint(os.Getgid()), "gid for AUTH_SYS")
@@ -95,7 +96,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "nfsfd: %v\n", err)
 		os.Exit(1)
 	}
-	if failed {
+	if failed && !ignoreErrors {
 		os.Exit(1)
 	}
 }
